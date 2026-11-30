@@ -7,7 +7,7 @@ import {
   appendFileSync, closeSync, constants, existsSync, fchownSync, fstatSync, mkdirSync, openSync, readFileSync, readSync,
   rmSync, statSync, writeFileSync, writeSync, chownSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export type Config = {
   repos: string[];
@@ -61,6 +61,10 @@ const LEGACY: Record<string, string> = {
   queued: "new", triage: "checking", investigating: "working", implementing: "working",
   verifying: "working", pr: "review", waiting: "question",
 };
+// macOS (Docker Desktop/OrbStack): Bind-Mounts bilden Besitzer selbst ab, chown als Nicht-root schlägt fehl.
+// ponytail: Plattform-Weiche statt Abstraktion, reicht für Linux + macOS
+const CAN_CHOWN = process.platform !== "darwin";
+const own = (path: string) => { if (CAN_CHOWN) chownSync(path, CONTAINER_UID, CONTAINER_UID); };
 let CONTAINER_UID = 1001; // Nutzer im Job-Image, wird beim Start aus dem Image gelesen
 /** GitHub-Login, unter dem die Factory kommentiert. Nur Marker dieses Logins zählen als Factory-Zustand. */
 let FACTORY_LOGIN = "";
@@ -126,7 +130,7 @@ export function readJobFile(path: string, maxBytes = 1_000_000): string | null {
 export function writeJobFile(path: string, content: string, uid = CONTAINER_UID, gid = uid) {
   rmSync(path, { force: true });
   const fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o644);
-  try { writeSync(fd, content); fchownSync(fd, uid, gid); } finally { closeSync(fd); }
+  try { writeSync(fd, content); if (CAN_CHOWN) fchownSync(fd, uid, gid); } finally { closeSync(fd); }
 }
 
 const readJobJson = (path: string, maxBytes = 200_000): any => {
@@ -352,7 +356,7 @@ async function launch(cfg: Config, repo: string, issue: Issue, phase: Phase, mod
   const name = containerName(repo, issue.number);
   const dir = jobDir(cfg, repo, issue.number);
   mkdirSync(dir, { recursive: true });
-  chownSync(dir, CONTAINER_UID, CONTAINER_UID);
+  own(dir);
   for (const f of ["status.json", "verify.json", "verify.md"]) rmSync(join(dir, f), { force: true });
   writeJobFile(join(dir, "prompt.md"), buildPrompt(cfg, repo, issue, phase, mode, prUrl, extra));
 
@@ -364,7 +368,7 @@ async function launch(cfg: Config, repo: string, issue: Issue, phase: Phase, mod
   // Testszenarien liegen außerhalb des Repos: Prüfung schreibt sie, Abnahme liest sie, der Bau sieht sie nie
   const scen = scenarioDir(cfg, repo, issue.number);
   mkdirSync(scen, { recursive: true });
-  chownSync(scen, CONTAINER_UID, CONTAINER_UID);
+  own(scen);
   const scenarioMount = phase === "check" ? ["-v", `${scen}:/scenarios`] : phase === "accept" ? ["-v", `${scen}:/scenarios:ro`] : [];
   await setStage(repo, issue, status);
   await syncBoard(cfg, issue.url, status);
@@ -469,7 +473,7 @@ async function finish(cfg: Config, c: Container, reason?: string) {
 
 // ---------- Vorschau pro Pull Request (optional) ----------
 
-const CADDYFILE = "/etc/software-factory/Caddyfile";
+const CADDYFILE = join(dirname(CONFIG_PATH), "Caddyfile");
 const PREVIEW_PORT = (slot: number) => 4000 + slot; // von außen erreichbar (mit Passwort)
 const INTERNAL_PORT = (slot: number) => 5000 + slot; // nur lokal, dahinter läuft die App
 let caddyHash: string | null = null;
@@ -558,7 +562,7 @@ async function syncPreviews(cfg: Config, repo: string, issues: Issue[]) {
     const src = previewDir(cfg, name);
     rmSync(src, { recursive: true, force: true });
     mkdirSync(src, { recursive: true });
-    chownSync(src, CONTAINER_UID, CONTAINER_UID);
+    own(src);
     const ghToken = (await gh(["auth", "token"])).trim();
     await docker(["run", "--rm", "-e", `REPO=${repo}`, "-e", `BRANCH=factory/${issueNr}`, "-e", "GH_TOKEN",
       "-v", `${src}:/src`, "--entrypoint", "bash", image, "-c",
@@ -627,7 +631,7 @@ async function maybeImprove(cfg: Config, freeSlots: number) {
   const metrics = join(cfg.dataDir, "metrics.jsonl");
   mkdirSync(work, { recursive: true }); mkdirSync(runs, { recursive: true });
   if (!existsSync(metrics)) writeFileSync(metrics, "");
-  chownSync(work, CONTAINER_UID, CONTAINER_UID);
+  own(work);
   const ghToken = (await gh(["auth", "token"])).trim();
   const authVar = process.env.CLAUDE_CODE_OAUTH_TOKEN ? "CLAUDE_CODE_OAUTH_TOKEN" : "ANTHROPIC_API_KEY";
   await docker(["run", "-d", "--name", "sf-improve", "--label", "sf.improve=1",

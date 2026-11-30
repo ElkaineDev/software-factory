@@ -72,6 +72,20 @@ Danach:
 4. **Auf deinem Rechner:** `./scripts/install-local-skills.sh`, dann `FACTORY_SERVER=root@DEINE-IP ./scripts/new-project.sh mein-projekt`. Legt das Repo aus der Vorlage an und bindet es samt Labels und Kanban-Board an die Factory an. Ein bestehendes Repo bindest du stattdessen auf dem Server mit `./scripts/add-repo.sh dein-name/dein-repo` an.
 5. Im Projekt: Briefing in `docs/briefing.md` → `/init` → pro Feature `/write-spec` → `/to-factory`
 
+### Auf dem Mac
+
+Braucht Homebrew und eine laufende Docker-Engine (OrbStack, Colima oder Docker Desktop). Kein sudo.
+
+```bash
+./setup-mac.sh                       # legt ~/.software-factory/ an, baut das Image, richtet launchd ein
+# Token: CLAUDE_CODE_OAUTH_TOKEN=... in ~/.software-factory/secrets.env
+FACTORY_CONFIG=~/.software-factory/config.json ./scripts/add-repo.sh dein-name/dein-repo
+./setup-mac.sh                       # erneut: startet den Dienst
+factory-logs                         # Logs
+```
+
+Der Mac bleibt per `caffeinate -s` wach, solange er am Netzteil hängt. Die Vorschau gibt es nur unter `localhost`. Laufen mehrere Docker-Engines, nimmt das Setup den aktiven Kontext (`DOCKER_CONTEXT=colima ./setup-mac.sh` wählt einen anderen).
+
 Die ausführliche Schritt-für-Schritt-Anleitung (inkl. Server bei Hostinger): [docs/hostinger-vps-setup.md](docs/hostinger-vps-setup.md).
 
 ## Messen und verbessern

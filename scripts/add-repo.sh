@@ -64,5 +64,7 @@ fi
 # Neues Board: Runner neu starten, damit er die Spalten einrichtet
 if [ "$NEW_BOARD" = 1 ] && systemctl is-active --quiet software-factory 2>/dev/null; then
   systemctl restart software-factory && echo "Runner neu gestartet, die Spalten erscheinen in wenigen Sekunden."
+elif [ "$NEW_BOARD" = 1 ] && launchctl print "gui/$(id -u)/com.software-factory.runner" >/dev/null 2>&1; then
+  launchctl kickstart -k "gui/$(id -u)/com.software-factory.runner" && echo "Runner neu gestartet, die Spalten erscheinen in wenigen Sekunden."
 fi
 echo "Fertig. Die Factory übernimmt Issues mit Label 'factory' in $REPO ab der nächsten Minute."
