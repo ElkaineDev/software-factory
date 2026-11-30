@@ -93,6 +93,26 @@ cat > "$PLIST" <<EOT
 </dict></plist>
 EOT
 
+say "Dashboard als launchd-Dienst (http://localhost:4100, Büro: /office)"
+DASH_LABEL="com.software-factory.dashboard"
+DASH_PLIST="$HOME/Library/LaunchAgents/$DASH_LABEL.plist"
+cat > "$DASH_PLIST" <<EOT
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>$DASH_LABEL</string>
+  <key>ProgramArguments</key><array><string>$BUN</string><string>$FACTORY_DIR/dashboard/server.ts</string></array>
+  <key>EnvironmentVariables</key><dict><key>FACTORY_CONFIG</key><string>$CONF_DIR/config.json</string><key>FACTORY_LOG</key><string>$LOG</string></dict>
+  <key>WorkingDirectory</key><string>$FACTORY_DIR</string>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>$HOME/Library/Logs/software-factory-dashboard.log</string>
+  <key>StandardErrorPath</key><string>$HOME/Library/Logs/software-factory-dashboard.log</string>
+</dict></plist>
+EOT
+launchctl bootout "gui/$(id -u)/$DASH_LABEL" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$DASH_PLIST"
+
 # Was fehlt noch?
 MISSING=()
 grep -qE '^(CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY)=.' "$CONF_DIR/secrets.env" || MISSING+=("Claude-Login: claude setup-token, dann CLAUDE_CODE_OAUTH_TOKEN=... in $CONF_DIR/secrets.env")
