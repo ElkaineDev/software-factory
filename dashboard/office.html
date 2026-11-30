@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Factory Office</title>
+<style>
+:root{
+  --bg:#0b0d12;--floor:#11141b;--room:#161a23;--room-hi:#1b2130;--line:#262c3a;--fg:#e8eaf0;--mut:#8a91a3;
+  --check:#60a5fa;--build:#f59e0b;--accept:#a78bfa;--boss:#f472b6;--inbox:#94a3b8;--archive:#34d399;--bad:#f87171;
+}
+@media (prefers-color-scheme:light){:root{--bg:#eef0f4;--floor:#e4e7ee;--room:#fff;--room-hi:#f7f9ff;--line:#d5d9e3;--fg:#151821;--mut:#5d6474}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;padding:20px 24px 8px}
+header h1{font-size:18px;margin:0;letter-spacing:.2px}
+header .mut{color:var(--mut);font-size:13px}
+header a{color:inherit}
+.wrap{display:grid;grid-template-columns:1fr 300px;gap:20px;padding:12px 24px 24px}
+@media (max-width:980px){.wrap{grid-template-columns:1fr}}
+.floor{position:relative;background:
+  radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--mut) 18%,transparent) 1px,transparent 0) 0 0/22px 22px,var(--floor);
+  border:1px solid var(--line);border-radius:18px;padding:22px}
+.rooms{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,1fr);gap:56px 44px}
+@media (max-width:720px){.rooms{grid-template-columns:1fr;gap:28px}}
+svg.pipes{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.pipe{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.pipe.live{stroke:var(--c);stroke-dasharray:6 10;animation:flow 0.9s linear infinite;opacity:.9}
+@keyframes flow{to{stroke-dashoffset:-16}}
+.room{--c:var(--inbox);position:relative;background:var(--room);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;min-height:178px;transition:border-color .4s,box-shadow .4s,background .4s}
+.room::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;border-radius:14px 14px 0 0;background:var(--c);opacity:.35;transition:opacity .4s}
+.room.busy{border-color:color-mix(in srgb,var(--c) 55%,var(--line));background:var(--room-hi);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 12%,transparent),0 10px 30px -12px color-mix(in srgb,var(--c) 45%,transparent)}
+.room.busy::before{opacity:1}
+.room h2{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+.lamp{width:8px;height:8px;border-radius:50%;background:var(--mut);opacity:.5}
+.busy .lamp{background:var(--c);opacity:1;box-shadow:0 0 10px var(--c);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.role{color:var(--mut);font-size:12px;margin:2px 0 10px}
+.scene{display:flex;align-items:flex-end;gap:12px;height:62px;margin-bottom:10px}
+/* Agent am Schreibtisch */
+.agent{position:relative;width:46px;height:58px;flex:none}
+.agent .head{position:absolute;left:13px;top:2px;width:20px;height:20px;border-radius:50%;background:var(--c)}
+.agent .body{position:absolute;left:7px;top:22px;width:32px;height:22px;border-radius:12px 12px 4px 4px;background:color-mix(in srgb,var(--c) 55%,var(--room))}
+.agent .desk{position:absolute;left:0;bottom:0;width:46px;height:12px;border-radius:3px;background:var(--line)}
+.agent .screen{position:absolute;right:-30px;bottom:12px;width:30px;height:22px;border-radius:3px;border:2px solid var(--line);background:var(--floor);overflow:hidden}
+.busy .agent .screen{border-color:color-mix(in srgb,var(--c) 60%,var(--line));background:color-mix(in srgb,var(--c) 18%,var(--floor))}
+.busy .agent .screen::after{content:"";position:absolute;left:3px;right:3px;top:4px;height:2px;background:var(--c);box-shadow:0 5px 0 var(--c),0 10px 0 var(--c);animation:type 1.1s steps(4) infinite;transform-origin:left}
+@keyframes type{0%{transform:scaleX(.2)}100%{transform:scaleX(1)}}
+.busy .agent .head{animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(2px)}}
+.idle-note{color:var(--mut);font-size:12px;margin-left:34px;align-self:center}
+.bubble{margin-left:34px;align-self:center;font-size:12px;padding:5px 9px;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--fg);max-width:150px}
+.bubble .dots::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.slots{display:flex;flex-wrap:wrap;gap:6px;min-height:28px}
+.card{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 9px;border-radius:8px;background:var(--floor);border:1px solid var(--line);color:inherit;text-decoration:none;will-change:transform;white-space:nowrap}
+.card b{font-variant-numeric:tabular-nums}
+.card .st{color:var(--mut)}
+.card.hot{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
+.card.arrive{animation:arrive .9s ease}
+@keyframes arrive{0%{box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 45%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.preview{margin-top:8px;font-size:12px}
+.preview a{color:var(--c)}
+.room[data-room=inbox]{--c:var(--inbox)}.room[data-room=check]{--c:var(--check)}.room[data-room=build]{--c:var(--build)}
+.room[data-room=accept]{--c:var(--accept)}.room[data-room=boss]{--c:var(--boss)}.room[data-room=archive]{--c:var(--archive)}
+aside{display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--room);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:13px;color:var(--mut);font-weight:500}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mut);font-size:12px}
+.feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:420px;overflow:auto}
+.feed li{font-size:12.5px;display:grid;grid-template-columns:44px 1fr;gap:8px}
+.feed time{color:var(--mut);font-variant-numeric:tabular-nums}
+.feed li.new{animation:fadein .6s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(-4px)}}
+.legend{color:var(--mut);font-size:12px;padding:0 24px 20px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Factory Office</h1>
+  <span class="mut" id="meta">verbinde …</span>
+  <span class="mut"><a href="/">Tabelle</a><span id="boardlink"></span></span>
+</header>
+<div class="wrap">
+  <section class="floor" id="floor">
+    <svg class="pipes" id="pipes"></svg>
+    <div class="rooms" id="rooms"></div>
+  </section>
+  <aside>
+    <div class="panel"><h3>Gerade</h3><div class="kpis" id="kpis"></div></div>
+    <div class="panel"><h3>Flurfunk</h3><ul class="feed" id="feed"></ul></div>
+  </aside>
+</div>
+<div class="legend">Live aus dem Runner-Log, alle 3 s. Leuchtende Räume arbeiten gerade, die Leitungen zeigen, wohin die Arbeit fließt.</div>
+<script>
+const ROOMS = [
+  { id: "inbox",   name: "Posteingang", role: "Runner · holt jede Minute neue Issues", idle: "Postfach leer" },
+  { id: "check",   name: "Prüfung",     role: "Agent 1 · prüft Spec, schreibt Testszenarien", work: "prüft" },
+  { id: "build",   name: "Entwicklung", role: "Agent 2 · Architektur, Umsetzung, Tests", work: "baut" },
+  { id: "boss",    name: "Dein Büro",   role: "Du · Rückfragen beantworten, PRs mergen", idle: "nichts auf dem Tisch" },
+  { id: "accept",  name: "Abnahme",     role: "Agent 3 · testet unabhängig im Browser", work: "testet" },
+  { id: "archive", name: "Archiv",      role: "Fertig und gemergt", idle: "noch leer" },
+];
+// Wege der Arbeit: [von, nach, Phase die sie belebt]
+const PIPES = [["inbox","check","check"],["check","build","build"],["build","accept","accept"],["accept","boss",null],["boss","archive",null],["check","boss",null],["accept","build","build"]];
+const PHASE_ROOM = { check: "check", build: "build", accept: "accept" };
+const NEEDS_YOU = new Set(["question","rejected","review","failed"]);
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const hhmm = (t) => new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+const ago = (t) => { const s = Math.max(0, (Date.now() - new Date(t)) / 1000); return s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`; };
+
+$("#rooms").innerHTML = ROOMS.map((r) => `
+  <div class="room" data-room="${r.id}" id="room-${r.id}">
+    <h2><span class="lamp"></span>${r.name}</h2>
+    <div class="role">${r.role}</div>
+    <div class="scene"><div class="agent"><div class="head"></div><div class="body"></div><div class="desk"></div><div class="screen"></div></div><div class="status"></div></div>
+    <div class="slots"></div><div class="preview"></div>
+  </div>`).join("");
+
+function drawPipes(live) {
+  const svg = $("#pipes"), box = $("#floor").getBoundingClientRect();
+  const c = (id) => { const r = $("#room-" + id).getBoundingClientRect(); return { x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, r }; };
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+  svg.innerHTML = PIPES.map(([a, b, phase], i) => {
+    const p = c(a), q = c(b), bend = a === "accept" && b === "build" ? 40 : a === "check" && b === "boss" ? -40 : 0;
+    const mx = (p.x + q.x) / 2 + bend, my = (p.y + q.y) / 2 + bend;
+    const color = getComputedStyle($("#room-" + b)).getPropertyValue("--c");
+    return `<path class="pipe ${phase && live.has(phase) ? "live" : ""}" style="--c:${color}" d="M${p.x},${p.y} Q${mx},${my} ${q.x},${q.y}"/>`;
+  }).join("");
+}
+
+let prevPos = new Map(), prevRoom = new Map(), lastFeed = "", state = null;
+async function tick() {
+  try { state = await (await fetch("/api/state", { cache: "no-store" })).json(); }
+  catch { $("#meta").textContent = "Dashboard-Server nicht erreichbar"; return; }
+  render(state);
+}
+
+function render(s) {
+  const live = new Set(s.running.map((r) => r.phase));
+  // Karten vor dem Umsortieren merken (für die Flug-Animation)
+  document.querySelectorAll(".card").forEach((el) => prevPos.set(el.dataset.k, el.getBoundingClientRect()));
+
+  for (const r of ROOMS) {
+    const el = $("#room-" + r.id);
+    const here = s.issues.filter((i) => i.room === r.id);
+    const shown = r.id === "archive" ? here.slice(-6) : here;
+    const runningHere = s.running.filter((j) => PHASE_ROOM[j.phase] === r.id);
+    const waitingOnYou = r.id === "boss" && here.some((i) => NEEDS_YOU.has(i.status));
+    const busy = runningHere.length > 0 || waitingOnYou || (r.id === "inbox" && here.length > 0);
+    el.classList.toggle("busy", busy);
+    el.querySelector(".status").outerHTML = `<div class="status">${
+      runningHere.length ? `<div class="bubble">${r.work} #${runningHere.map((j) => j.issue).join(", #")}<span class="dots"></span><br><span style="color:var(--mut)">seit ${ago(runningHere[0].since)}</span></div>`
+      : waitingOnYou ? `<div class="bubble">wartet auf dich</div>`
+      : `<div class="idle-note">${r.id === "archive" && here.length ? `${here.length} erledigt` : r.idle ?? "wartet auf Arbeit"}</div>`}</div>`;
+    el.querySelector(".slots").innerHTML = shown.map((i) => {
+      const k = `${i.repo}#${i.issue}`;
+      const hot = runningHere.some((j) => j.issue === i.issue) || (r.id === "boss" && NEEDS_YOU.has(i.status));
+      return `<a class="card ${hot ? "hot" : ""}" data-k="${esc(k)}" href="https://github.com/${esc(i.repo)}/issues/${i.issue}" target="_blank" title="${esc(i.repo)} · ${i.cost.toFixed(2)} $${i.problem ? " · " + esc(i.problem) : ""}"><b>#${i.issue}</b><span class="st">${esc(i.label)}</span></a>`;
+    }).join("") + (r.id === "archive" && here.length > shown.length ? `<span class="card"><span class="st">+${here.length - shown.length} ältere</span></span>` : "");
+    el.querySelector(".preview").innerHTML = r.id === "boss" && s.previews.length
+      ? s.previews.map((p) => `🖥 Vorschau PR #${p.pr}: <a href="${esc(p.url)}" target="_blank">${esc(p.url)}</a>`).join("<br>") : "";
+  }
+
+  // FLIP: Karten, die den Raum gewechselt haben, fliegen von alter zu neuer Position
+  document.querySelectorAll(".card[data-k]").forEach((el) => {
+    const k = el.dataset.k, room = el.closest(".room").dataset.room, old = prevPos.get(k), now = el.getBoundingClientRect();
+    if (old && prevRoom.has(k) && prevRoom.get(k) !== room) {
+      el.animate([{ transform: `translate(${old.left - now.left}px,${old.top - now.top}px) scale(1.08)` }, { transform: "none" }],
+        { duration: 1100, easing: "cubic-bezier(.2,.8,.2,1)" });
+      el.classList.add("arrive");
+    }
+    prevRoom.set(k, room);
+  });
+
+  drawPipes(live);
+  const needYou = s.issues.filter((i) => NEEDS_YOU.has(i.status)).length;
+  $("#kpis").innerHTML = [
+    [s.running.length + " / " + s.maxParallel, "Agents aktiv"],
+    [needYou, "wartet auf dich"],
+    [s.issues.filter((i) => i.status === "done").length, "fertig"],
+    [s.issues.reduce((a, i) => a + i.cost, 0).toFixed(2) + " $", "Kosten (lt. CLI)"],
+  ].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+  const feedKey = s.events.map((e) => e.t).join();
+  if (feedKey !== lastFeed) {
+    const first = lastFeed === "";
+    $("#feed").innerHTML = s.events.map((e, i) => `<li class="${!first && i === 0 ? "new" : ""}"><time>${hhmm(e.t)}</time><span>${esc(e.text)}</span></li>`).join("");
+    lastFeed = feedKey;
+  }
+  $("#meta").textContent = `Modell ${s.model} · live, Stand ${hhmm(s.now)}`;
+  $("#boardlink").innerHTML = s.board ? ` · <a href="${esc(s.board)}" target="_blank">Board</a>` : "";
+}
+
+addEventListener("resize", () => state && drawPipes(new Set(state.running.map((r) => r.phase))));
+tick(); setInterval(tick, 3000);
+</script>
+</body>
+</html>
